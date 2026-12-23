@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIZZ · Order management prototype</title>
+<meta name="description" content="FIZZ store prototype: shop, cart, checkout, order tracking, QR sign-in and staff dashboard. Version 1.0, 20/12/2026.">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    background: #F6F6F7;
+    color: #111318;
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.6px; margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+.top { background: #fff; border-bottom: 1px solid #E6E6E9; }
+.top-in { display: flex; align-items: center; gap: 20px; min-height: 72px; flex-wrap: wrap; padding: 10px 0; }
+.logo { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 22px; letter-spacing: -0.5px; }
+.logo i { width: 10px; height: 10px; border-radius: 3px; background: #0B6B4F; display: block; }
+.search { flex: 1 1 180px; min-width: 0; padding: 11px 14px; border: 1px solid #E6E6E9; border-radius: 10px; background: #F2F2F4; color: #7A7F88; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav { display: flex; gap: 22px; font-size: 14px; color: #4A4F58; }
+.nav a { display: inline-flex; align-items: center; min-height: 40px; }
+.nav a.on { color: #111318; font-weight: 600; box-shadow: inset 0 -2px 0 #111318; }
+.cartbtn { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 16px; border-radius: 10px; background: #111318; color: #fff; font-weight: 600; font-size: 14px; }
+.badge { background: #0B6B4F; color: #fff; border-radius: 999px; font-size: 11px; line-height: 1; padding: 4px 7px; font-weight: 700; }
+
+main { padding: 34px 0 44px; }
+.sub { color: #6B7079; font-size: 14px; margin: 6px 0 0; }
+.head { margin-bottom: 22px; }
+.head.row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 9px; margin: 22px 0 20px; }
+.chip { font: inherit; font-size: 13.5px; padding: 9px 16px; min-height: 38px; border: 1px solid #E1E1E5; border-radius: 999px; background: #fff; color: #4A4F58; cursor: pointer; }
+.chip.on { background: #111318; border-color: #111318; color: #fff; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+.card { background: #fff; border: 1px solid #E6E6E9; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.thumb { position: relative; height: 150px; display: grid; place-items: center; }
+.thumb-sm { width: 60px; height: 60px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.tag { position: absolute; top: 10px; left: 10px; padding: 4px 8px; border-radius: 7px; background: #fff; border: 1px solid #DFEDE7; color: #0B6B4F; font-size: 11px; font-weight: 700; }
+.qty { position: absolute; top: 10px; right: 10px; padding: 3px 8px; border-radius: 999px; background: #111318; color: #fff; font-size: 11px; font-weight: 700; }
+.card-body { display: flex; flex-direction: column; gap: 5px; padding: 14px 15px 16px; flex: 1; }
+.name { font-weight: 650; font-size: 14.5px; }
+.meta { color: #7A7F88; font-size: 12.5px; }
+.card-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 8px; }
+.price { font-weight: 750; font-size: 16px; }
+
+.can { width: 52px; height: 92px; position: relative; border-radius: 9px 9px 12px 12px;
+    background: linear-gradient(90deg, #C9CDD4 0%, #F2F3F5 18%, #FFFFFF 42%, #EDEFF2 70%, #BFC4CC 100%);
+    box-shadow: 0 6px 12px rgba(17, 19, 24, 0.10); }
+.can::before { content: ''; position: absolute; top: -4px; left: 3px; right: 3px; height: 9px; border-radius: 50%;
+    background: linear-gradient(90deg, #B9BEC6, #EDEFF2 45%, #B9BEC6); }
+.can::after { content: ''; position: absolute; top: 20px; left: 0; right: 0; height: 46px; background: var(--c, #0B6B4F); opacity: 0.92; }
+.can.sm { width: 34px; height: 60px; border-radius: 7px 7px 9px 9px; }
+.can.sm::before { top: -3px; height: 7px; }
+.can.sm::after { top: 13px; height: 30px; }
+
+.btn { font: inherit; font-size: 13.5px; font-weight: 650; padding: 10px 14px; min-height: 40px; border: 1px solid transparent; border-radius: 9px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+.btn.dark { background: #111318; color: #fff; }
+.btn.green { background: #0B6B4F; color: #fff; }
+.btn.ghost { background: #F2F2F4; color: #111318; }
+.btn.wide { width: 100%; margin-top: 16px; min-height: 46px; }
+.note { margin: 16px 0 0; color: #7A7F88; font-size: 12.5px; }
+.note.center { text-align: center; }
+
+.panel { background: #fff; border: 1px solid #E6E6E9; border-radius: 14px; padding: 20px; }
+.panel + .panel { margin-top: 16px; }
+.panel-title { font-weight: 750; font-size: 16px; margin-bottom: 10px; }
+.panel-title.sm { font-size: 15px; }
+.hr { height: 1px; background: #EFEFF2; margin: 12px 0; }
+.line { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; color: #4A4F58; font-size: 14px; }
+.line b { color: #111318; font-weight: 650; }
+.line b.good { color: #0B6B4F; }
+.total { display: flex; justify-content: space-between; gap: 14px; margin-top: 10px; padding-top: 14px; border-top: 1px solid #E6E6E9; font-size: 18px; font-weight: 800; }
+.total.sm { font-size: 16px; }
+.formula { margin: 12px 0 0; color: #8A8F98; font-size: 11.5px; text-align: center; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: start; }
+.lines { padding: 6px 20px; }
+.line-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 0; border-bottom: 1px solid #EFEFF2; flex-wrap: wrap; }
+.line-item:last-of-type { border-bottom: none; }
+.line-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.line-right { display: flex; align-items: center; gap: 18px; margin-left: auto; }
+.line-total { font-weight: 750; min-width: 90px; text-align: right; }
+.stepper { display: inline-flex; align-items: stretch; border: 1px solid #E1E1E5; border-radius: 9px; overflow: hidden; }
+.stepper button { font: inherit; width: 36px; min-height: 36px; border: none; background: #F7F7F8; color: #111318; cursor: pointer; font-size: 16px; line-height: 1; }
+.step-num { min-width: 34px; display: grid; place-items: center; font-weight: 650; font-size: 13.5px; }
+.hint { margin: 0 0 16px; color: #6B7079; font-size: 13px; }
+
+.fields { display: grid; gap: 14px; }
+.fields.two { grid-template-columns: 1fr 1fr; }
+.fields.three { grid-template-columns: 1fr 1fr 1fr; }
+.field { display: block; margin-bottom: 14px; }
+.field span { display: block; margin-bottom: 6px; color: #6B7079; font-size: 12.5px; font-weight: 600; }
+.field input { width: 100%; font: inherit; font-size: 14px; padding: 11px 13px; border: 1px solid #E1E1E5; border-radius: 9px; background: #fff; color: #111318; }
+.opt { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; font: inherit; border: 1px solid #E1E1E5; border-radius: 11px; padding: 14px; margin-bottom: 10px; background: transparent; cursor: pointer; }
+.opt.on { border-color: #0B6B4F; background: #F5FBF8; }
+.radio { width: 17px; height: 17px; border-radius: 50%; border: 2px solid #C9CDD4; flex: none; margin-top: 2px; }
+.opt.on .radio { border-color: #0B6B4F; background: #0B6B4F; box-shadow: inset 0 0 0 3px #fff; }
+.opt-title { display: block; font-weight: 650; font-size: 14px; }
+.opt .meta { display: block; }
+
+.steps { list-style: none; display: flex; gap: 0; margin: 0; padding: 0; }
+.steps li { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+.steps li::before { content: ''; position: absolute; top: 12px; left: 0; right: 50%; height: 1px; background: #E6E6E9; }
+.steps li:first-child::before { display: none; }
+.dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #D7D9DE; background: #fff; display: grid; place-items: center; font-size: 13px; color: #fff; position: relative; z-index: 1; }
+.steps li.done .dot { background: #0B6B4F; border-color: #0B6B4F; }
+.steps li.now .dot { border-color: #0B6B4F; box-shadow: 0 0 0 4px #E7F1EC; }
+.step-name { font-size: 13px; font-weight: 650; }
+.steps li:not(.done):not(.now) .step-name { color: #8A8F98; font-weight: 400; }
+.steps .meta { font-size: 11.5px; }
+.track-item { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.track-item .line-total { margin-left: auto; }
+.para { margin: 0; color: #4A4F58; font-size: 14px; line-height: 1.7; }
+
+.empty { text-align: center; padding: 40px 0 20px; }
+.empty .btn { margin-top: 18px; }
+
+.login { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+.qr-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px; }
+.qr { position: relative; width: 100%; max-width: 250px; aspect-ratio: 1 / 1; padding: 18px; background: #fff; border: 1px solid #E6E6E9; border-radius: 14px; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.qr.expired svg { opacity: 0.12; filter: blur(1.5px); }
+.veil { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 255, 255, 0.6); font-weight: 700; font-size: 14px; }
+.qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; min-height: 20px; font-size: 13px; color: #6B7079; }
+.qr-status.off { color: #D0342C; font-weight: 600; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: #0B6B4F; animation: pulse 1.6s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(11, 107, 79, 0.4); } 70% { box-shadow: 0 0 0 8px rgba(11, 107, 79, 0); } 100% { box-shadow: 0 0 0 0 rgba(11, 107, 79, 0); } }
+.bar { width: 100%; max-width: 250px; height: 4px; border-radius: 999px; background: #F2F2F4; overflow: hidden; margin-top: 12px; }
+.bar i { display: block; height: 100%; background: #0B6B4F; transition: width 1s linear; }
+.bar i.low { background: #D0342C; }
+.token { margin-top: 10px; color: #8A8F98; font-size: 11.5px; letter-spacing: 0.06em; }
+.qr-actions { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-top: 16px; }
+.how, .rules { margin: 0; padding-left: 18px; color: #4A4F58; font-size: 13.5px; line-height: 1.7; }
+.how li, .rules li { margin-bottom: 6px; }
+.tick { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #E7F1EC; color: #0B6B4F; font-size: 24px; margin-bottom: 14px; }
+.linked h1 { font-size: 26px; }
+
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 18px 0 28px; border-top: 1px solid #E6E6E9; color: #8A8F98; font-size: 12px; }
+
+@media (min-width: 1000px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 861px) {
+    .login { grid-template-columns: minmax(0, 400px) minmax(0, 520px); }
+}
+@media (max-width: 860px) {
+    .split { grid-template-columns: minmax(0, 1fr); }
+    .search { display: none; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 14px; }
+}
+@media (max-width: 520px) {
+    .fields.three { grid-template-columns: 1fr 1fr; }
+    .nav { gap: 14px; }
+    .line-right { width: 100%; justify-content: space-between; margin-left: 0; }
+    .steps .meta { font-size: 10.5px; }
+    .step-name { font-size: 11.5px; }
+}
+@media (max-width: 560px) {
+    .top-in { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; }
+    .logo { grid-column: 1; grid-row: 1; }
+    .bell { grid-column: 2; grid-row: 1; justify-self: end; margin-right: 8px; }
+    .cartbtn { grid-column: 3; grid-row: 1; }
+    .nav { grid-column: 1 / -1; grid-row: 2; gap: 18px; }
+    .notif { right: 12px; }
+}
+
+.app { position: relative; }
+button.thumb { border: none; border-left: 0; border-right: 0; width: 100%; cursor: pointer; padding: 0; font: inherit; }
+.card .thumb { border-radius: 0; }
+.btn.sm { min-height: 32px; padding: 6px 10px; font-size: 12.5px; }
+.btn.danger { color: #D0342C; }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.link { font: inherit; color: #0B6B4F; background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #4A4F58; }
+.check input { width: 16px; height: 16px; accent-color: #0B6B4F; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+
+.bell { position: relative; width: 40px; height: 40px; border: 1px solid #E6E6E9; background: #fff; border-radius: 10px; cursor: pointer; display: grid; place-items: center; }
+.bell-icon { width: 14px; height: 15px; border: 1.8px solid #111318; border-top-left-radius: 7px; border-top-right-radius: 7px; border-bottom: none; position: relative; }
+.bell-icon::after { content: ''; position: absolute; left: -4px; right: -4px; bottom: -3px; height: 2px; background: #111318; border-radius: 2px; }
+.bell-dot { position: absolute; top: 6px; right: 6px; background: #0B6B4F; color: #fff; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 5px; }
+.notif { position: absolute; right: 24px; top: calc(100% + 4px); z-index: 20; width: 340px; max-width: calc(100vw - 40px); background: #fff; border: 1px solid #E6E6E9; border-radius: 14px; box-shadow: 0 12px 30px rgba(17,19,24,0.12); overflow: hidden; }
+.top { position: relative; }
+.notif-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px; border-bottom: 1px solid #EFEFF2; font-size: 14px; }
+.notif-item { padding: 12px 16px; border-bottom: 1px solid #F4F4F6; }
+.notif-item.is-fresh { background: #F5FBF8; }
+.notif-title { font-size: 13.5px; font-weight: 600; }
+.notif-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 12px; }
+
+.scrim { position: absolute; inset: 0; background: rgba(17,19,24,0.35); z-index: 30; }
+.drawer { position: absolute; top: 0; right: 0; width: min(420px, 100%); min-height: 100%; background: #fff; z-index: 31; padding: 24px; box-shadow: -10px 0 30px rgba(17,19,24,0.12); }
+.drawer h2 { font-size: 22px; margin: 14px 0 4px; }
+.drawer-thumb { height: 180px; border-radius: 12px; display: grid; place-items: center; }
+.drawer-price { font-size: 22px; font-weight: 800; margin: 12px 0 4px; }
+.stock { display: inline-block; font-size: 12.5px; font-weight: 600; color: #0B6B4F; }
+.stock.low { color: #B8722A; }
+.facts { margin: 16px 0; border-top: 1px solid #EFEFF2; }
+.fact { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid #F4F4F6; font-size: 13.5px; }
+.fact span { color: #7A7F88; }
+.close { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #E6E6E9; background: #fff; font-size: 20px; line-height: 1; cursor: pointer; color: #4A4F58; }
+
+.modal { position: absolute; z-index: 31; left: 50%; transform: translateX(-50%); top: 40px; width: min(560px, calc(100% - 32px)); background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 20px 50px rgba(17,19,24,0.22); }
+.modal h2 { font-size: 20px; margin: 0 0 4px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.invoice-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.invoice-brand { font-weight: 800; font-size: 20px; letter-spacing: -0.4px; }
+.invoice-meta { text-align: right; font-size: 13px; color: #4A4F58; }
+.invoice-to { font-size: 13.5px; line-height: 1.6; margin-bottom: 14px; }
+.invoice-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.invoice-table th { text-align: left; font-weight: 600; color: #7A7F88; border-bottom: 1px solid #E6E6E9; padding: 8px 0; font-size: 12px; }
+.invoice-table td { padding: 10px 0; border-bottom: 1px solid #F4F4F6; vertical-align: top; }
+.invoice-table th:nth-child(2), .invoice-table td:nth-child(2) { text-align: center; width: 48px; }
+.invoice-table th:nth-child(3), .invoice-table td:nth-child(3),
+.invoice-table th:nth-child(4), .invoice-table td:nth-child(4) { text-align: right; }
+.invoice-totals { margin: 14px 0 10px; }
+.ret-done { text-align: center; }
+.ret-done .tick { margin: 0 auto 12px; }
+.ret-reasons .opt { margin-bottom: 8px; }
+.upload { margin: 14px 0; }
+.upload-box { height: 110px; border: 1px dashed #C9CDD4; border-radius: 12px; display: grid; place-items: center; background: #FAFAFB; margin-bottom: 10px; text-align: center; font-size: 13px; }
+.upload-box.has-file { border-style: solid; border-color: #0B6B4F; background: #F5FBF8; }
+.upload-file { font-weight: 600; }
+
+.auth { display: grid; gap: 16px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid #E6E6E9; }
+.tab { font: inherit; font-size: 13.5px; padding: 11px 14px; min-height: 44px; border: none; background: none; color: #6B7079; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab.on { color: #111318; font-weight: 650; border-bottom-color: #111318; }
+.auth-panel { padding: 24px; }
+.auth-form { max-width: 420px; }
+.auth-form h2, .qr-card h2 { font-size: 20px; margin: 0 0 6px; }
+.auth-form .btn.wide { margin-top: 6px; }
+.auth-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 16px; flex-wrap: wrap; }
+.auth-alt { margin-top: 14px; font-size: 13px; color: #6B7079; }
+.auth-split { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.qr-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.qr-card.linked { max-width: 420px; }
+.mail-box { border: 1px solid #E6E6E9; border-radius: 12px; padding: 14px; margin: 14px 0; background: #FAFAFB; font-size: 13px; }
+.mail-body { margin: 10px 0; color: #4A4F58; }
+
+.table-wrap { overflow-x: auto; margin-top: 12px; }
+.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.table th { text-align: left; font-size: 12px; color: #7A7F88; font-weight: 600; border-bottom: 1px solid #E6E6E9; padding: 9px 10px; white-space: nowrap; }
+.table td { padding: 12px 10px; border-bottom: 1px solid #F4F4F6; vertical-align: middle; }
+.table td.acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.status { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.status.done { background: #E7F1EC; color: #0B6B4F; }
+.status.live { background: #EEF4FF; color: #2C5AA0; }
+.status.wait { background: #FFF4E5; color: #9A6218; }
+.status.off { background: #FDECEC; color: #A32B22; }
+.promo { display: flex; justify-content: space-between; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F4F4F6; flex-wrap: wrap; }
+.promo-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; }
+.alert { display: flex; flex-direction: column; gap: 4px; background: #FFF4E5; border: 1px solid #F0D9B5; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; font-size: 13.5px; color: #7A4E12; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.kpi { background: #fff; border: 1px solid #E6E6E9; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 2px; }
+.kpi b { font-size: 21px; }
+.bars { display: flex; align-items: flex-end; gap: 10px; height: 190px; margin: 18px 0 8px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+.bar-val { font-size: 11px; color: #7A7F88; }
+.bar-fill { width: 100%; background: #0B6B4F; border-radius: 6px 6px 2px 2px; min-height: 4px; }
+.bar-day { font-size: 11px; color: #7A7F88; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rank { list-style: none; margin: 0; padding: 0; }
+.rank li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #F4F4F6; font-size: 13.5px; }
+.rank li b { margin-left: auto; }
+.rank-n { width: 20px; height: 20px; border-radius: 6px; background: #F2F2F4; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #4A4F58; }
+.rank-name { font-weight: 600; }
+.chips.sm { margin: 10px 0 0; }
+.chips.sm .chip { padding: 7px 13px; min-height: 34px; font-size: 12.5px; }
+.toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 40; background: #111318; color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 13px; box-shadow: 0 10px 24px rgba(17,19,24,0.25); }
+
+@media (max-width: 860px) {
+    .auth-split { grid-template-columns: minmax(0, 1fr); }
+    .two-col { grid-template-columns: minmax(0, 1fr); }
+    .notif { right: 16px; }
+    .modal { top: 16px; }
+}
+
+.auth-cols { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; }
+.auth-note { border-left: 1px solid #EFEFF2; padding-left: 24px; }
+.auth-note .rules { font-size: 13px; }
+@media (max-width: 860px) { .auth-cols { grid-template-columns: minmax(0, 1fr); } .auth-note { border-left: none; padding-left: 0; border-top: 1px solid #EFEFF2; padding-top: 18px; } }
+
+@media (max-width: 700px) {
+    .table thead { display: none; }
+    .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+    .table tr { border: 1px solid #E6E6E9; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+    .table td { border: none; padding: 4px 0; display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: right; }
+    .table td::before { content: attr(data-label); color: #7A7F88; font-size: 12px; text-align: left; }
+    .table td.acts { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
+    .table td.acts::before { display: none; }
+    .table td b { text-align: right; }
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+window.__QR__ = [{"token": "9F3K2M7Q", "size": 29, "rows": ["11111110000011110011101111111", "10000010110001001111001000001", "10111010010000010011001011101", "10111010101000110100001011101", "10111010101111011101001011101", "10000010010011101110101000001", "11111110101010101010101111111", "00000000111010101011100000000", "01011110110001101010111011010", "01001001000100111110001110110", "01011011001100101010011001000", "01001101101111010111100110001", "11110110110110010011111001010", "11111001100101101110001010111", "01011111010111001101010101001", "00010001001010001111010011110", "11101011001011111100010001001", "11010100000110101011010111100", "11110010100110010001000100001", "11101000100010100011011111111", "11000011100101010100111110110", "00000000101011110010100011100", "11111110001101010111101010110", "10000010110100101101100011001", "10111010100011111111111110011", "10111010100001001000000101010", "10111010001110001010110110011", "10000010110001110000101011101", "11111110011111101001111110100"]}, {"token": "K4R8P2XD", "size": 29, "rows": ["11111110001011110011101111111", "10000010110111010111101000001", "10111010010010010011101011101", "10111010101100100100001011101", "10111010111110011101001011101", "10000010011010101110101000001", "11111110101010101010101111111", "00000000110011001011100000000", "01011110111001101010011011010", "01011001101010101110010010110", "01101010001010101010111101000", "01001101001101010110000110001", "11010111110010010010111001010", "11110001110101101110001010111", "11010111011111101101010101001", "01010001001011001111001011110", "10100011011010111100000011001", "10010101001010101010111011100", "11110011000000010001100110001", "11101001000100100010111110111", "11000010100101010101111111010", "00000000101010110010100011100", "11111110000101010111101010110", "10000010111100101101100011001", "10111010100001011111111110011", "10111010101011101000000101010", "10111010001000001010110110111", "10000010110101110001001010101", "11111110011011101000110111000"]}, {"token": "M7Q2T9BL", "size": 29, "rows": ["11111110011011111111101111111", "10000010010001011111101000001", "10111010110001001100101011101", "10111010011110000011101011101", "10111010111011001000001011101", "10000010111110100011001000001", "11111110101010101010101111111", "00000000001100110100000000000", "01001010111001011010110110100", "01000001100001101111011011111", "11100010100100011000010001101", "11001100011001010101010100011", "11101010101110001111100101001", "01111001110101101110001010111", "00011010000000001010011010001", "00100001110100111001110101000", "10110110110110101001110110011", "10111100001001100111010110001", "00110010000001110010100011101", "00000101011101011100000001000", "11011010011001101100111111101", "00000000100011111011100010101", "11111110000110111101101010011", "10000010010110011111100011011", "10111010100101100011111110000", "10111010001011001000000100010", "10111010001101001101110001011", "10000010100101000111101100011", "11111110001010111101100010010"]}];
+
+</script>
+<script>
+(function () {
+    'use strict';
+
+    var QR = window.__QR__;
+    var PRODUCTS = [
+        { id: 'cola', name: 'Cola Classic', meta: '330 ml · pack of 6', price: 145, tag: 'Best seller', c: '#C0392B', bg: '#FDECEC', cat: 'Classic', stock: 84, desc: 'The original recipe. Caramel base, a sharp citrus top note and a long dry finish. Served cold.', facts: [['Pack', '6 × 330 ml'], ['Origin', 'Cairo'], ['Sugar', '10.6 g / 100 ml']] },
+        { id: 'lemon', name: 'Lemon Soda', meta: '330 ml · pack of 6', price: 138, c: '#E1B12C', bg: '#EEF4FF', cat: 'Classic', stock: 62, desc: 'Pressed lemon with a light carbonation. Sharper than a cola, sweeter than a sparkling water.', facts: [['Pack', '6 × 330 ml'], ['Origin', 'Cairo'], ['Sugar', '8.2 g / 100 ml']] },
+        { id: 'diet', name: 'Diet Cola Zero', meta: '330 ml · pack of 6', price: 150, tag: 'Low stock', c: '#2C3E50', bg: '#F1F0FB', cat: 'Diet', stock: 14, desc: 'Same cola profile, no sugar. Sweetened with stevia and a little erythritol.', facts: [['Pack', '6 × 330 ml'], ['Origin', 'Cairo'], ['Sugar', '0 g / 100 ml']] },
+        { id: 'sparklemon', name: 'Sparkling Lemon', meta: '500 ml · single', price: 32, c: '#D4A017', bg: '#FFF6E8', cat: 'Classic', stock: 120, desc: 'A single tall bottle for the desk. Lemon, a little salt, heavy fizz.', facts: [['Size', '500 ml'], ['Origin', 'Cairo'], ['Sugar', '6.4 g / 100 ml']] },
+        { id: 'energy', name: 'Energy Boost', meta: '250 ml · pack of 4', price: 176, tag: '-20%', c: '#1E8449', bg: '#EAF6EF', cat: 'Energy', stock: 38, desc: 'Caffeine, taurine and B vitamins. The 20% off runs while the current batch lasts.', facts: [['Pack', '4 × 250 ml'], ['Caffeine', '80 mg / can'], ['Sugar', '11 g / 100 ml']] },
+        { id: 'water', name: 'Sparkling Water', meta: '600 ml · pack of 6', price: 120, c: '#2E86C1', bg: '#EAF3F8', cat: 'Water', stock: 210, desc: 'Nothing but water and gas. The pack the rest of the order leans on.', facts: [['Pack', '6 × 600 ml'], ['Source', 'Fayoum'], ['Sugar', '0 g / 100 ml']] },
+        { id: 'berry', name: 'Berry Fizz', meta: '330 ml · pack of 6', price: 160, c: '#B03A5B', bg: '#FDF1F6', cat: 'Classic', stock: 9, desc: 'Blackcurrant and raspberry, low sugar, deep colour. Goes flat faster than the cola.', facts: [['Pack', '6 × 330 ml'], ['Origin', 'Cairo'], ['Sugar', '5.8 g / 100 ml']] },
+        { id: 'mango', name: 'Mango Soda', meta: '330 ml · pack of 6', price: 155, c: '#CA6F1E', bg: '#F4F4F6', cat: 'Classic', stock: 47, desc: 'Alphonso mango pulp, lightly carbonated. Sweeter than the rest of the range.', facts: [['Pack', '6 × 330 ml'], ['Origin', 'Cairo'], ['Sugar', '12.1 g / 100 ml']] }
+    ];
+    var CATS = ['All drinks', 'Classic', 'Diet', 'Energy', 'Water'];
+    var PROMO = 'FIZZ10', DISCOUNT = 0.1, TAX = 0.14, SHIPPING = 30, FREE_FROM = 750, LIFETIME = 60, LOW_STOCK = 20;
+    var STATUSES = ['Pending', 'Confirmed', 'Packed', 'Shipped', 'Delivered'];
+    var STEPS = [
+        { name: 'Pending', time: '6:40 PM', state: 'done' },
+        { name: 'Confirmed', time: '6:52 PM', state: 'done' },
+        { name: 'Packed', time: '9:10 AM', state: 'done' },
+        { name: 'Shipped', time: 'Out for delivery', state: 'now' },
+        { name: 'Delivered', time: 'Expected today', state: '' }
+    ];
+
+    var state = {
+        cart: { cola: 2, energy: 1, water: 1 }, cat: 'All drinks', pay: 'cod',
+        qr: 0, left: LIFETIME, linked: false, added: null,
+        authTab: 'password', activation: 'none', reset: 'none',
+        panel: null, notif: false, modal: null, retStep: 1, retReason: 'Damaged', retPhoto: false, retDone: false,
+        staffTab: 'orders', logFilter: 'all',
+        orders: [
+            { id: 'ORD-10245', who: 'Eman Eid', date: '22 Dec', total: 635.44, status: 'Shipped' },
+            { id: 'ORD-10246', who: 'Mostafa Adel', date: '22 Dec', total: 418.60, status: 'Packed' },
+            { id: 'ORD-10247', who: 'Nour Hassan', date: '21 Dec', total: 972.10, status: 'Confirmed' },
+            { id: 'ORD-10248', who: 'Sara Kamal', date: '21 Dec', total: 246.00, status: 'Pending' },
+            { id: 'ORD-10249', who: 'Omar Tarek', date: '20 Dec', total: 512.80, status: 'Delivered' }
+        ],
+        promos: [
+            { code: 'FIZZ10', type: 'percent', value: 10, from: '2026-12-01', to: '2026-12-31', min: 300, used: 148 },
+            { code: 'WELCOME50', type: 'fixed', value: 50, from: '2026-11-15', to: '2026-12-15', min: 400, used: 63 }
+        ],
+        log: [
+            { who: 'Ahmed Samir', what: 'Status ORD-10245 → Shipped', when: '22 Dec, 9:10 AM', type: 'order' },
+            { who: 'Ahmed Samir', what: 'Packed ORD-10246', when: '22 Dec, 8:44 AM', type: 'order' },
+            { who: 'Eman Eid', what: 'Created promo FIZZ10', when: '21 Dec, 4:20 PM', type: 'promo' },
+            { who: 'System', what: 'Low stock alert: Berry Fizz (9 left)', when: '21 Dec, 7:05 AM', type: 'stock' },
+            { who: 'Mostafa Adel', what: 'Restocked Diet Cola Zero (+48)', when: '20 Dec, 2:12 PM', type: 'stock' },
+            { who: 'System', what: 'Daily sales report sent', when: '20 Dec, 6:00 AM', type: 'report' }
+        ]
+    };
+    var root = null, clock = null, addedTimer = null, toastTimer = null;
+
+    function round2(n) { return Math.round(n * 100) / 100; }
+    function money(n) { return 'EGP ' + round2(n).toFixed(2).replace(/\.00$/, ''); }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function route() { var h = location.hash.replace(/^#/, ''); return h || '/'; }
+    function product(id) { for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].id === id) return PRODUCTS[i]; return null; }
+    function lines() {
+        var out = [];
+        Object.keys(state.cart).forEach(function (id) {
+            var p = product(id);
+            if (p && state.cart[id] > 0) out.push({ p: p, qty: state.cart[id] });
+        });
+        return out;
+    }
+    function sum() {
+        var rows = lines();
+        var subtotal = rows.reduce(function (s, r) { return s + r.qty * r.p.price; }, 0);
+        var discount = round2(subtotal * DISCOUNT);
+        var shipping = subtotal === 0 || subtotal >= FREE_FROM ? 0 : SHIPPING;
+        var taxable = round2(subtotal - discount + shipping);
+        var tax = round2(taxable * TAX);
+        return { subtotal: subtotal, discount: discount, shipping: shipping, tax: tax, total: round2(taxable + tax), count: rows.length };
+    }
+    function can(p, small) { return '<span class="can' + (small ? ' sm' : '') + '" style="--c:' + p.c + '"></span>'; }
+    function clockText() { return Math.floor(state.left / 60) + ':' + ('0' + (state.left % 60)).slice(-2); }
+    function lowStock() { return PRODUCTS.filter(function (p) { return p.stock < LOW_STOCK; }); }
+    function log() { state.log.unshift.apply(state.log, [].slice.call(arguments)); }
+
+    function toast(text) { state.toast = text; render(); if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(function () { state.toast = null; render(); }, 2600); }
+
+    var NOTIFS = [
+        { title: 'Order ORD-10245 is out for delivery', meta: 'Driver Ahmed · 010 2233 4455', when: '9:12 AM', fresh: true },
+        { title: 'FIZZ10 is live until 31 Dec', meta: '10% off orders over EGP 300', when: 'Yesterday', fresh: true },
+        { title: 'Berry Fizz is running low', meta: '9 packs left in the warehouse', when: 'Yesterday', fresh: false },
+        { title: 'Your last order was delivered', meta: 'ORD-10231 · 18 Dec', when: '18 Dec', fresh: false }
+    ];
+
+    function header() {
+        var r = route(), s = sum();
+        var nav = [['/', 'Shop'], ['/tracking', 'Orders'], ['/staff', 'Staff'], ['/login', state.linked ? 'Account' : 'Sign in']]
+            .map(function (item) {
+                var on = (item[0] === '/' && r === '/') || (item[0] !== '/' && r.indexOf(item[0]) === 0) ? ' class="on"' : '';
+                return '<a href="#' + item[0] + '"' + on + '>' + item[1] + '</a>';
+            }).join('');
+        var fresh = NOTIFS.filter(function (n) { return n.fresh; }).length;
+        return '<header class="top"><div class="wrap top-in">' +
+            '<a class="logo" href="#/"><i></i>FIZZ</a>' +
+            '<div class="search">Search drinks, brands, offers…</div>' +
+            '<nav class="nav">' + nav + '</nav>' +
+            '<button type="button" class="bell" data-act="notif" aria-label="Notifications" aria-expanded="' + (state.notif ? 'true' : 'false') + '">' +
+            '<span class="bell-icon"></span>' + (fresh ? '<span class="bell-dot">' + fresh + '</span>' : '') + '</button>' +
+            '<a class="cartbtn" href="#/cart">Cart <span class="badge">' + s.count + '</span></a>' +
+            '</div>' +
+            (state.notif ? '<div class="notif"><div class="notif-head"><b>Notifications</b><span class="meta">' + fresh + ' new</span></div>' +
+                NOTIFS.map(function (n, i) {
+                    return '<div class="notif-item' + (n.fresh ? ' is-fresh' : '') + '"><div class="notif-title">' + esc(n.title) + '</div>' +
+                        '<div class="meta">' + esc(n.meta) + ' · ' + esc(n.when) + '</div></div>';
+                }).join('') +
+                '<div class="notif-foot"><button type="button" class="btn ghost sm" data-act="notifread">Mark all read</button>' +
+                '<button type="button" class="btn ghost sm" data-act="notif">Close</button></div></div>' : '') +
+            '</header>';
+    }
+
+    function footer() {
+        return '<div class="wrap"><footer class="foot"><span>FIZZ · Cairo · v1.0 · 20/12/2026</span>' +
+            '<span>Prototype · nothing is charged or sent · nothing is saved between visits</span></footer></div>';
+    }
+
+    function shop() {
+        var rows = PRODUCTS.filter(function (p) { return state.cat === CATS[0] || p.cat === state.cat; });
+        return '<div class="wrap"><main>' +
+            '<section><h1>Fresh cans, delivered cold.</h1>' +
+            '<p class="sub">Free delivery on orders over EGP 750 · Same-day across Cairo and Beni Suef</p></section>' +
+            '<div class="chips" role="group" aria-label="Filter by category">' +
+            CATS.map(function (c) {
+                return '<button type="button" class="chip' + (c === state.cat ? ' on' : '') + '" data-act="cat" data-name="' + c + '">' + c + '</button>';
+            }).join('') + '</div>' +
+            '<div class="grid">' + rows.map(function (p) {
+                return '<article class="card"><button type="button" class="thumb" style="background:' + p.bg + '" data-act="product" data-id="' + p.id + '" aria-label="Open ' + p.name + '">' + can(p) +
+                    (p.tag ? '<span class="tag">' + p.tag + '</span>' : '') +
+                    (state.cart[p.id] ? '<span class="qty">×' + state.cart[p.id] + '</span>' : '') +
+                    '</button><div class="card-body"><div class="name">' + p.name + '</div>' +
+                    '<div class="meta">' + p.meta + '</div>' +
+                    '<div class="card-row"><span class="price">' + money(p.price) + '</span>' +
+                    '<button type="button" class="btn dark" data-act="add" data-id="' + p.id + '">' +
+                    (state.added === p.id ? 'Added' : 'Add') + '</button></div></div></article>';
+            }).join('') + '</div>' +
+            '<p class="note">' + rows.length + ' of ' + PRODUCTS.length + ' drinks · prices include VAT</p>' +
+            '</main></div>';
+    }
+
+    function productPanel() {
+        var p = product(state.panel);
+        if (!p) return '';
+        var stock = p.stock < LOW_STOCK ? '<span class="stock low">Only ' + p.stock + ' packs left</span>' : '<span class="stock">In stock · ' + p.stock + ' packs</span>';
+        return '<div class="scrim" data-act="closepanel"></div>' +
+            '<aside class="drawer" role="dialog" aria-label="' + p.name + '">' +
+            '<button type="button" class="close" data-act="closepanel" aria-label="Close">×</button>' +
+            '<div class="drawer-thumb" style="background:' + p.bg + '">' + can(p) + '</div>' +
+            '<h2>' + p.name + '</h2>' +
+            '<div class="meta">' + p.meta + '</div>' +
+            '<div class="drawer-price">' + money(p.price) + '</div>' +
+            stock +
+            '<p class="para">' + p.desc + '</p>' +
+            '<div class="facts">' + p.facts.map(function (f) {
+                return '<div class="fact"><span>' + f[0] + '</span><b>' + f[1] + '</b></div>';
+            }).join('') + '</div>' +
+            '<button type="button" class="btn dark wide" data-act="add" data-id="' + p.id + '">' +
+            (state.cart[p.id] ? 'Add another · ' + state.cart[p.id] + ' in cart' : 'Add to cart') + '</button>' +
+            '<p class="note center">Delivered cold within the day in Cairo and Beni Suef</p>' +
+            '</aside>';
+    }
+
+    function summary(extra) {
+        var s = sum();
+        return '<div class="panel"><div class="panel-title">Order summary</div>' +
+            '<div class="line"><span>Subtotal</span><b>' + money(s.subtotal) + '</b></div>' +
+            '<div class="line"><span>Discount (' + PROMO + ')</span><b class="good">− ' + money(s.discount) + '</b></div>' +
+            '<div class="line"><span>Shipping</span><b>' + (s.shipping === 0 ? 'Free' : money(s.shipping)) + '</b></div>' +
+            '<div class="line"><span>Tax (14%)</span><b>' + money(s.tax) + '</b></div>' +
+            '<div class="total"><span>Total</span><span>' + money(s.total) + '</span></div>' +
+            (extra || '') +
+            '<p class="formula">Subtotal − Discount + Shipping + Tax = Total</p></div>';
+    }
+
+    function cartPage() {
+        var rows = lines(), s = sum();
+        if (!rows.length) {
+            return '<div class="wrap"><main><section class="empty"><h1>Your cart is empty</h1>' +
+                '<p class="sub">Add a pack from the shop and it shows up here.</p>' +
+                '<a class="btn dark" href="#/">Back to the shop</a></section></main></div>';
+        }
+        return '<div class="wrap"><main>' +
+            '<section class="head"><h1>Your cart</h1><p class="sub">' + s.count + (s.count === 1 ? ' line' : ' lines') + ' · stock checked just now</p></section>' +
+            '<div class="split"><div class="panel lines">' +
+            rows.map(function (r) {
+                return '<div class="line-item"><div class="line-left">' +
+                    '<span class="thumb-sm" style="background:' + r.p.bg + '">' + can(r.p, true) + '</span>' +
+                    '<div><div class="name">' + r.p.name + '</div><div class="meta">' + r.p.meta + ' · ' + money(r.p.price) + '</div></div>' +
+                    '</div><div class="line-right">' +
+                    '<div class="stepper"><button type="button" aria-label="One less ' + r.p.name + '" data-act="qty" data-id="' + r.p.id + '" data-delta="-1">−</button>' +
+                    '<span class="step-num">' + r.qty + '</span>' +
+                    '<button type="button" aria-label="One more ' + r.p.name + '" data-act="qty" data-id="' + r.p.id + '" data-delta="1">+</button></div>' +
+                    '<div class="line-total">' + money(r.p.price * r.qty) + '</div></div></div>';
+            }).join('') +
+            (s.shipping > 0 ? '<p class="hint">Add ' + money(FREE_FROM - s.subtotal) + ' more for free delivery.</p>' : '') +
+            '</div><div>' + summary('<a class="btn green wide" href="#/checkout">Proceed to checkout</a>') +
+            '<p class="note center">Cash on delivery or card · Free returns within 14 days</p></div></div>' +
+            '</main></div>';
+    }
+
+    function checkoutPage() {
+        var rows = lines(), s = sum();
+        return '<div class="wrap"><main>' +
+            '<section class="head"><h1>Checkout</h1><p class="sub">Step 2 of 3 · Delivery and payment</p></section>' +
+            '<div class="split"><div>' +
+            '<div class="panel"><div class="panel-title">Delivery address</div>' +
+            '<div class="fields two"><label class="field"><span>Full name</span><input value="Eman Eid"></label>' +
+            '<label class="field"><span>Phone</span><input value="+20 110 073 9634"></label></div>' +
+            '<label class="field"><span>Address</span><input value="12 El Nasr St, Beni Suef"></label>' +
+            '<div class="fields three"><label class="field"><span>City</span><input value="Beni Suef"></label>' +
+            '<label class="field"><span>Governorate</span><input value="Beni Suef"></label>' +
+            '<label class="field"><span>Notes</span><input placeholder="Optional"></label></div></div>' +
+            '<div class="panel"><div class="panel-title">Payment method</div>' +
+            '<button type="button" class="opt' + (state.pay === 'cod' ? ' on' : '') + '" data-act="pay" data-id="cod"><span class="radio"></span>' +
+            '<span><span class="opt-title">Cash on delivery</span><span class="meta">Pay the driver when your order arrives</span></span></button>' +
+            '<button type="button" class="opt' + (state.pay === 'card' ? ' on' : '') + '" data-act="pay" data-id="card"><span class="radio"></span>' +
+            '<span><span class="opt-title">Card / online payment</span><span class="meta">Secure payment through the gateway</span></span></button>' +
+            '</div></div><div><div class="panel"><div class="panel-title">Order summary</div>' +
+            rows.map(function (r) {
+                return '<div class="line"><span>' + r.p.name + ' × ' + r.qty + '</span><b>' + money(r.p.price * r.qty) + '</b></div>';
+            }).join('') +
+            '<div class="hr"></div>' +
+            '<div class="line"><span>Subtotal</span><b>' + money(s.subtotal) + '</b></div>' +
+            '<div class="line"><span>Discount (' + PROMO + ')</span><b class="good">− ' + money(s.discount) + '</b></div>' +
+            '<div class="line"><span>Shipping</span><b>' + (s.shipping === 0 ? 'Free' : money(s.shipping)) + '</b></div>' +
+            '<div class="line"><span>Tax (14%)</span><b>' + money(s.tax) + '</b></div>' +
+            '<div class="total"><span>Total</span><span>' + money(s.total) + '</span></div>' +
+            '<a class="btn green wide" href="#/tracking">Place order</a>' +
+            '<p class="note center">You get an order number and an SMS confirmation</p></div></div></div>' +
+            '</main></div>';
+    }
+
+    function trackingPage() {
+        var rows = lines(), s = sum();
+        return '<div class="wrap"><main>' +
+            '<section class="head row"><div><h1>Order #ORD-10245</h1>' +
+            '<p class="sub">Placed 22 Dec, 6:40 PM · ' + s.count + ' lines · ' + money(s.total) + '</p></div>' +
+            '<div class="head-actions"><button type="button" class="btn ghost" data-act="invoice">Download invoice</button>' +
+            '<button type="button" class="btn ghost" data-act="return">Request a return</button>' +
+            '<button type="button" class="btn dark">Need help?</button></div></section>' +
+            '<div class="split"><div class="panel"><div class="panel-title">Tracking</div>' +
+            '<ol class="steps">' + STEPS.map(function (st) {
+                return '<li class="' + st.state + '"><span class="dot">' + (st.state === 'done' ? '✓' : '') + '</span>' +
+                    '<span class="step-name">' + st.name + '</span><span class="meta">' + st.time + '</span></li>';
+            }).join('') + '</ol>' +
+            '<div class="hr"></div><div class="panel-title sm">Items</div>' +
+            rows.map(function (r) {
+                return '<div class="track-item"><span class="thumb-sm" style="background:' + r.p.bg + '">' + can(r.p, true) + '</span>' +
+                    '<div><div class="name">' + r.p.name + '</div><div class="meta">' + r.p.meta + ' · Qty ' + r.qty + '</div></div>' +
+                    '<div class="line-total">' + money(r.p.price * r.qty) + '</div></div>';
+            }).join('') + '</div><div>' +
+            '<div class="panel"><div class="panel-title sm">Delivery</div>' +
+            '<p class="para">12 El Nasr St, Beni Suef<br>Cash on delivery<br>Driver: Ahmed · 010 2233 4455</p></div>' +
+            '<div class="panel"><div class="panel-title sm">Payment</div>' +
+            '<div class="line"><span>Subtotal</span><b>' + money(s.subtotal) + '</b></div>' +
+            '<div class="line"><span>Discount</span><b class="good">− ' + money(s.discount) + '</b></div>' +
+            '<div class="line"><span>Shipping</span><b>' + (s.shipping === 0 ? 'Free' : money(s.shipping)) + '</b></div>' +
+            '<div class="line"><span>Tax</span><b>' + money(s.tax) + '</b></div>' +
+            '<div class="total sm"><span>Total</span><span>' + money(s.total) + '</span></div></div>' +
+            '</div></div></main></div>';
+    }
+
+    function invoiceModal() {
+        var rows = lines(), s = sum();
+        return '<div class="scrim" data-act="closemodal"></div><div class="modal" role="dialog" aria-label="Invoice ORD-10245">' +
+            '<button type="button" class="close" data-act="closemodal" aria-label="Close">×</button>' +
+            '<div class="invoice">' +
+            '<div class="invoice-top"><div><div class="invoice-brand">FIZZ</div><div class="meta">Cairo · tax ID 512-884-201</div></div>' +
+            '<div class="invoice-meta"><b>Invoice</b><br>ORD-10245<br>22 Dec 2026</div></div>' +
+            '<div class="hr"></div>' +
+            '<div class="invoice-to"><span class="meta">Billed to</span><br>Eman Eid<br>12 El Nasr St, Beni Suef<br>+20 110 073 9634</div>' +
+            '<table class="invoice-table"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>' +
+            rows.map(function (r) {
+                return '<tr><td>' + r.p.name + '<div class="meta">' + r.p.meta + '</div></td><td>' + r.qty + '</td>' +
+                    '<td>' + money(r.p.price) + '</td><td>' + money(r.p.price * r.qty) + '</td></tr>';
+            }).join('') +
+            '</tbody></table>' +
+            '<div class="invoice-totals">' +
+            '<div class="line"><span>Subtotal</span><b>' + money(s.subtotal) + '</b></div>' +
+            '<div class="line"><span>Discount (FIZZ10)</span><b class="good">− ' + money(s.discount) + '</b></div>' +
+            '<div class="line"><span>Shipping</span><b>' + (s.shipping === 0 ? 'Free' : money(s.shipping)) + '</b></div>' +
+            '<div class="line"><span>VAT 14%</span><b>' + money(s.tax) + '</b></div>' +
+            '<div class="total sm"><span>Paid on delivery</span><span>' + money(s.total) + '</span></div></div>' +
+            '<p class="meta">Thank you for the order. Returns accepted within 14 days.</p>' +
+            '</div>' +
+            '<div class="modal-actions"><button type="button" class="btn ghost" data-act="closemodal">Close</button>' +
+            '<button type="button" class="btn dark" data-act="invoicesave">Save as PDF</button></div></div>';
+    }
+
+    var REASONS = ['Damaged on arrival', 'Wrong item sent', 'Not as described', 'Changed my mind'];
+
+    function returnModal() {
+        var body;
+        if (state.retDone) {
+            body = '<div class="ret-done"><span class="tick">✓</span><h2>Return requested</h2>' +
+                '<p class="para">Reference RMA-4471. The courier collects the pack within 3 days, and the refund is issued after the inspection.</p>' +
+                '<div class="modal-actions"><button type="button" class="btn dark" data-act="closemodal">Done</button></div></div>';
+        } else if (state.retStep === 1) {
+            body = '<h2>Request a return</h2><p class="meta">Step 1 of 2 · tell us what happened</p>' +
+                '<div class="ret-reasons">' + REASONS.map(function (r) {
+                    return '<button type="button" class="opt' + (state.retReason === r ? ' on' : '') + '" data-act="retreason" data-name="' + r + '">' +
+                        '<span class="radio"></span><span><span class="opt-title">' + r + '</span></span></button>';
+                }).join('') + '</div>' +
+                '<div class="upload"><div class="upload-box' + (state.retPhoto ? ' has-file' : '') + '">' +
+                (state.retPhoto ? '<span class="upload-file">photo-1.jpg<br><span class="meta">added</span></span>' : '<span class="meta">No photo yet</span>') +
+                '</div><button type="button" class="btn ghost" data-act="retphoto">' + (state.retPhoto ? 'Replace photo' : 'Add a photo') + '</button>' +
+                '<p class="meta">A photo helps the team approve it faster. Optional.</p></div>' +
+                '<div class="modal-actions"><button type="button" class="btn ghost" data-act="closemodal">Cancel</button>' +
+                '<button type="button" class="btn dark" data-act="retnext">Continue</button></div>';
+        } else {
+            body = '<h2>Confirm the return</h2><p class="meta">Step 2 of 2 · check before sending</p>' +
+                '<div class="facts">' +
+                '<div class="fact"><span>Order</span><b>ORD-10245</b></div>' +
+                '<div class="fact"><span>Reason</span><b>' + esc(state.retReason) + '</b></div>' +
+                '<div class="fact"><span>Photo</span><b>' + (state.retPhoto ? 'photo-1.jpg' : 'None') + '</b></div>' +
+                '<div class="fact"><span>Refund</span><b>' + money(sum().total) + ' to the original method</b></div>' +
+                '<div class="fact"><span>Collection</span><b>Within 3 days</b></div>' +
+                '</div>' +
+                '<p class="para">The courier collects the pack. The refund is released after inspection, usually 2 working days.</p>' +
+                '<div class="modal-actions"><button type="button" class="btn ghost" data-act="retback">Back</button>' +
+                '<button type="button" class="btn dark" data-act="retsubmit">Submit request</button></div>';
+        }
+        return '<div class="scrim" data-act="closemodal"></div><div class="modal" role="dialog" aria-label="Return request">' +
+            '<button type="button" class="close" data-act="closemodal" aria-label="Close">×</button>' + body + '</div>';
+    }
+
+    var AUTH_TABS = [['password', 'Sign in'], ['qr', 'QR code'], ['create', 'Create account'], ['forgot', 'Forgot password']];
+
+    function qrBlock() {
+        if (state.linked) {
+            return '<div class="qr-card linked"><span class="tick">✓</span><h2>Session linked</h2>' +
+                '<p class="para">This browser is signed in as Eman Eid · +20 110 073 9634</p>' +
+                '<div class="qr-actions"><a class="btn green" href="#/">Continue to the shop</a>' +
+                '<button type="button" class="btn ghost" data-act="signout">Sign out</button></div></div>';
+        }
+        var expired = state.left <= 0;
+        return '<div class="qr-card">' +
+            '<div class="qr' + (expired ? ' expired' : '') + '">' + qrSvg() +
+            (expired ? '<div class="veil"><span>Code expired</span></div>' : '') + '</div>' +
+            '<div class="qr-status' + (expired ? ' off' : '') + '" id="qr-status">' +
+            (expired ? '<span>Expired · request a new code</span>'
+                : '<span class="pulse"></span><span id="qr-clock">Waiting for your phone · expires in ' + clockText() + '</span>') + '</div>' +
+            '<div class="bar"><i id="qr-bar" class="' + (state.left <= 10 ? 'low' : '') + '" style="width:' + (state.left / LIFETIME * 100) + '%"></i></div>' +
+            '<div class="token">Token ' + QR[state.qr % QR.length].token + '</div>' +
+            '<div class="qr-actions"><button type="button" class="btn dark" data-act="newcode">New code</button>' +
+            '<button type="button" class="btn ghost" data-act="simulate">Simulate the scan</button></div>' +
+            '<p class="note">Prototype screen. The code is a sample token, no account is linked.</p></div>';
+    }
+
+    function authBody() {
+        if (state.authTab === 'qr') {
+            return '<div class="auth-split">' + qrBlock() +
+                '<div><div class="panel"><div class="panel-title sm">How it works</div>' +
+                '<ol class="how"><li>Open the FIZZ app on your phone and sign in.</li>' +
+                '<li>Tap the scan icon in the top corner.</li>' +
+                '<li>Point it at the code on this screen. The browser links to the account you are signed in to.</li></ol></div>' +
+                '<div class="panel"><div class="panel-title sm">Rules for the code</div>' +
+                '<ul class="rules"><li>One code per session, valid for 60 seconds.</li>' +
+                '<li>Scanning once uses it up; a second browser needs a new code.</li>' +
+                '<li>If it expires, press New code. The old one stops working.</li></ul></div></div></div>';
+        }
+        if (state.authTab === 'password') {
+            if (state.linked) return '<div class="qr-card linked"><span class="tick">✓</span><h2>You are signed in</h2>' +
+                '<p class="para">Eman Eid · eman@fizz.example</p><div class="qr-actions"><a class="btn green" href="#/">Continue to the shop</a>' +
+                '<button type="button" class="btn ghost" data-act="signout">Sign out</button></div></div>';
+            return '<div class="auth-form"><h2>Welcome back</h2><p class="meta">Sign in with the email on your account.</p>' +
+                '<label class="field"><span>Email</span><input type="email" value="eman@fizz.example"></label>' +
+                '<label class="field"><span>Password</span><input type="password" value="fizz1234"></label>' +
+                '<div class="auth-row"><label class="check"><input type="checkbox" checked> Keep me signed in</label>' +
+                '<button type="button" class="link" data-act="authtab" data-name="forgot">Forgot password?</button></div>' +
+                '<button type="button" class="btn green wide" data-act="signin">Sign in</button>' +
+                '<div class="auth-alt">No account yet? <button type="button" class="link" data-act="authtab" data-name="create">Create one</button></div></div>';
+        }
+        if (state.authTab === 'create') {
+            if (state.activation === 'sent') {
+                return '<div class="auth-form"><h2>Activate your email</h2>' +
+                    '<p class="para">We sent a link to <b>eman@fizz.example</b>. Open it to activate the account, then come back here.</p>' +
+                    '<div class="mail-box"><span class="meta">From</span> FIZZ <span class="meta">· Subject</span> Activate your FIZZ account' +
+                    '<div class="mail-body">Press the button in this email to confirm eman@fizz.example. The link works for 24 hours.</div>' +
+                    '<button type="button" class="btn dark" data-act="activate">Activate my account</button></div>' +
+                    '<button type="button" class="link" data-act="authtab" data-name="create">Use a different email</button></div>';
+            }
+            if (state.activation === 'active') {
+                return '<div class="qr-card linked"><span class="tick">✓</span><h2>Account activated</h2>' +
+                    '<p class="para">Welcome to FIZZ, Eman. You are signed in.</p>' +
+                    '<div class="qr-actions"><a class="btn green" href="#/">Start shopping</a></div></div>';
+            }
+            return '<div class="auth-form"><h2>Create an account</h2><p class="meta">One account for the shop and the app.</p>' +
+                '<label class="field"><span>Full name</span><input value="Eman Eid"></label>' +
+                '<label class="field"><span>Email</span><input type="email" value="eman@fizz.example"></label>' +
+                '<label class="field"><span>Password</span><input type="password" value="fizz1234"></label>' +
+                '<p class="meta">At least 8 characters, one number.</p>' +
+                '<button type="button" class="btn green wide" data-act="createaccount">Create account</button>' +
+                '<div class="auth-alt">Already have one? <button type="button" class="link" data-act="authtab" data-name="password">Sign in</button></div></div>';
+        }
+        if (state.reset === 'sent') {
+            return '<div class="auth-form"><h2>Check your email</h2>' +
+                '<p class="para">If eman@fizz.example has an account, a reset link is on its way. It works for 30 minutes.</p>' +
+                '<button type="button" class="link" data-act="authtab" data-name="password">Back to sign in</button></div>';
+        }
+        return '<div class="auth-form"><h2>Reset your password</h2>' +
+            '<p class="meta">We email you a link to set a new one.</p>' +
+            '<label class="field"><span>Email</span><input type="email" value="eman@fizz.example"></label>' +
+            '<button type="button" class="btn green wide" data-act="resetlink">Send the link</button>' +
+            '<button type="button" class="link" data-act="authtab" data-name="password">Back to sign in</button></div>';
+    }
+
+    function authPage() {
+        return '<div class="wrap"><main>' +
+            '<section class="head"><h1>Sign in to FIZZ</h1>' +
+            '<p class="sub">One account for the shop, the app and your orders.</p></section>' +
+            '<div class="auth"><div class="tabs" role="tablist">' +
+            AUTH_TABS.map(function (t) {
+                return '<button type="button" role="tab" aria-selected="' + (state.authTab === t[0]) + '" class="tab' +
+                    (state.authTab === t[0] ? ' on' : '') + '" data-act="authtab" data-name="' + t[0] + '">' + t[1] + '</button>';
+            }).join('') + '</div>' +
+            '<div class="panel auth-panel">' + (state.authTab === 'qr' ? authBody() : '<div class="auth-cols"><div>' + authBody() + '</div><aside class="auth-note">' +
+                '<div class="panel-title sm">Your account</div>' +
+                '<ul class="rules"><li>Orders, addresses and returns in one place.</li>' +
+                '<li>The same login works in the app and on the site.</li>' +
+                '<li>Order updates go to the email you sign up with.</li></ul>' +
+                '<div class="hr"></div><div class="panel-title sm">Security</div>' +
+                '<ul class="rules"><li>Sessions end after 30 days of no use.</li><li>Returns need the order number and a photo.</li></ul>' +
+                '</aside></div>') + '</div></div>' +
+            '</main></div>';
+    }
+
+    var STAFF_TABS = [['orders', 'Orders'], ['discounts', 'Discounts'], ['inventory', 'Inventory'], ['reports', 'Reports'], ['log', 'Operations log']];
+    var DAYS = [{ d: 'Mon 16', v: 4820 }, { d: 'Tue 17', v: 5310 }, { d: 'Wed 18', v: 4640 }, { d: 'Thu 19', v: 6180 }, { d: 'Fri 20', v: 8940 }, { d: 'Sat 21', v: 7460 }, { d: 'Sun 22', v: 5210 }];
+
+    function chipFor(status) {
+        var cls = status === 'Delivered' ? 'done' : status === 'Canceled' ? 'off' : status === 'Pending' ? 'wait' : 'live';
+        return '<span class="status ' + cls + '">' + status + '</span>';
+    }
+
+    function ordersTab() {
+        return '<div class="panel"><div class="panel-title">Orders</div>' +
+            '<p class="meta">Step an order forward as it moves through the warehouse. Cancelling stops at Shipped.</p>' +
+            '<div class="table-wrap"><table class="table"><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>' +
+            state.orders.map(function (o) {
+                var i = STATUSES.indexOf(o.status);
+                var canAdvance = i > -1 && i < STATUSES.length - 1;
+                var canCancel = i > -1 && i < 3;
+                return '<tr><td data-label="Order"><b>' + o.id + '</b></td><td data-label="Customer">' + esc(o.who) + '</td><td data-label="Placed">' + o.date + '</td><td data-label="Total">' + money(o.total) + '</td>' +
+                    '<td data-label="Status">' + chipFor(o.status) + '</td><td class="acts">' +
+                    '<button type="button" class="btn ghost sm" data-act="advance" data-id="' + o.id + '"' + (canAdvance ? '' : ' disabled') + '>' +
+                    (canAdvance ? 'Move to ' + STATUSES[i + 1] : 'Closed') + '</button>' +
+                    '<button type="button" class="btn ghost sm danger" data-act="cancel" data-id="' + o.id + '"' + (canCancel ? '' : ' disabled') + '>Cancel</button>' +
+                    '</td></tr>';
+            }).join('') + '</tbody></table></div></div>';
+    }
+
+    function discountsTab() {
+        return '<div class="panel"><div class="panel-title">Live codes</div>' +
+            state.promos.map(function (p) {
+                return '<div class="promo"><div><div class="name">' + p.code + '</div>' +
+                    '<div class="meta">' + (p.type === 'percent' ? p.value + '% off' : money(p.value) + ' off') +
+                    ' · orders over ' + money(p.min) + '</div></div>' +
+                    '<div class="promo-meta"><span class="meta">' + p.from + ' → ' + p.to + '</span><b>' + p.used + ' used</b></div></div>';
+            }).join('') + '</div>' +
+            '<div class="panel"><div class="panel-title">Create a discount</div>' +
+            '<div class="fields two"><label class="field"><span>Code</span><input id="d-code" placeholder="SUMMER20"></label>' +
+            '<label class="field"><span>Type</span><select id="d-type"><option value="percent">Percentage</option><option value="fixed">Fixed amount</option></select></label></div>' +
+            '<div class="fields two"><label class="field"><span>Value</span><input id="d-value" type="number" value="15"></label>' +
+            '<label class="field"><span>Minimum order (EGP)</span><input id="d-min" type="number" value="300"></label></div>' +
+            '<div class="fields two"><label class="field"><span>Starts</span><input id="d-from" type="date" value="2026-12-23"></label>' +
+            '<label class="field"><span>Ends</span><input id="d-to" type="date" value="2027-01-15"></label></div>' +
+            '<button type="button" class="btn green" data-act="createpromo">Create discount</button></div>';
+    }
+
+    function inventoryTab() {
+        var low = lowStock();
+        return (low.length ? '<div class="alert"><b>' + low.length + (low.length === 1 ? ' product' : ' products') + ' below ' + LOW_STOCK + ' packs</b>' +
+            '<span>' + low.map(function (p) { return p.name + ' (' + p.stock + ')'; }).join(' · ') + '</span></div>' : '') +
+            '<div class="panel"><div class="panel-title">Stock</div>' +
+            '<div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>SKU</th><th>In warehouse</th><th>Status</th><th></th></tr></thead><tbody>' +
+            PRODUCTS.map(function (p) {
+                var st = p.stock === 0 ? ['Out of stock', 'off'] : p.stock < LOW_STOCK ? ['Low stock', 'wait'] : ['In stock', 'done'];
+                return '<tr><td data-label="Product"><b>' + p.name + '</b><div class="meta">' + p.meta + '</div></td>' +
+                    '<td class="mono" data-label="SKU">FZ-' + p.id.toUpperCase().slice(0, 6) + '</td><td data-label="In warehouse">' + p.stock + '</td>' +
+                    '<td data-label="Status"><span class="status ' + st[1] + '">' + st[0] + '</span></td>' +
+                    '<td class="acts"><button type="button" class="btn ghost sm" data-act="restock" data-id="' + p.id + '">+50</button></td></tr>';
+            }).join('') + '</tbody></table></div></div>';
+    }
+
+    function reportsTab() {
+        var max = Math.max.apply(null, DAYS.map(function (d) { return d.v; }));
+        var week = DAYS.reduce(function (s, d) { return s + d.v; }, 0);
+        return '<div class="kpis">' +
+            '<div class="kpi"><span class="meta">Today</span><b>' + money(5210) + '</b><span class="meta">86 orders</span></div>' +
+            '<div class="kpi"><span class="meta">This month</span><b>' + money(142860) + '</b><span class="meta">2,184 orders</span></div>' +
+            '<div class="kpi"><span class="meta">Average order</span><b>' + money(65.42) + '</b><span class="meta">Last 30 days</span></div>' +
+            '<div class="kpi"><span class="meta">Last 7 days</span><b>' + money(week) + '</b><span class="meta">Daily average ' + money(week / 7) + '</span></div>' +
+            '</div>' +
+            '<div class="panel"><div class="panel-title">Daily sales</div>' +
+            '<div class="bars">' + DAYS.map(function (d) {
+                return '<div class="bar-col"><span class="bar-val">' + (d.v / 1000).toFixed(1) + 'k</span>' +
+                    '<div class="bar-fill" style="height:' + Math.round(d.v / max * 100) + '%"></div>' +
+                    '<span class="bar-day">' + d.d + '</span></div>';
+            }).join('') + '</div><p class="meta">EGP thousands, Fri 20 was the peak.</p></div>' +
+            '<div class="two-col"><div class="panel"><div class="panel-title">Most ordered</div>' +
+            '<ol class="rank">' + [['Cola Classic', 512], ['Sparkling Water', 468], ['Energy Boost', 301], ['Lemon Soda', 264], ['Mango Soda', 187]].map(function (r, i) {
+                return '<li><span class="rank-n">' + (i + 1) + '</span><span class="rank-name">' + r[0] + '</span><b>' + r[1] + ' packs</b></li>';
+            }).join('') + '</ol></div>' +
+            '<div class="panel"><div class="panel-title">Promo usage</div>' +
+            '<ol class="rank">' + state.promos.map(function (p) {
+                return '<li><span class="rank-name">' + p.code + '</span><b>' + p.used + ' uses</b></li>';
+            }).join('') + '</ol>' +
+            '<div class="line"><span>Revenue given away</span><b>' + money(18420) + '</b></div></div></div>';
+    }
+
+    function logTab() {
+        var kinds = [['all', 'Everything'], ['order', 'Orders'], ['stock', 'Stock'], ['promo', 'Discounts'], ['report', 'Reports']];
+        var rows = state.log.filter(function (e) { return state.logFilter === 'all' || e.type === state.logFilter; });
+        return '<div class="panel"><div class="panel-title">Operations log</div>' +
+            '<div class="chips sm">' + kinds.map(function (k) {
+                return '<button type="button" class="chip' + (state.logFilter === k[0] ? ' on' : '') + '" data-act="logfilter" data-name="' + k[0] + '">' + k[1] + '</button>';
+            }).join('') + '</div>' +
+            '<div class="table-wrap"><table class="table"><thead><tr><th>Who</th><th>What</th><th>When</th></tr></thead><tbody>' +
+            rows.map(function (e) {
+                return '<tr><td data-label="Who"><b>' + esc(e.who) + '</b></td><td data-label="What">' + esc(e.what) + '</td><td class="meta" data-label="When">' + esc(e.when) + '</td></tr>';
+            }).join('') + '</tbody></table></div>' +
+            '<p class="meta">' + rows.length + ' of ' + state.log.length + ' entries</p></div>';
+    }
+
+    function staffPage() {
+        var body = state.staffTab === 'orders' ? ordersTab() : state.staffTab === 'discounts' ? discountsTab() :
+            state.staffTab === 'inventory' ? inventoryTab() : state.staffTab === 'reports' ? reportsTab() : logTab();
+        return '<div class="wrap"><main>' +
+            '<section class="head"><h1>Staff dashboard</h1>' +
+            '<p class="sub">Orders, discounts, stock and reports for the Cairo warehouse.</p></section>' +
+            '<div class="tabs" role="tablist">' + STAFF_TABS.map(function (t) {
+                return '<button type="button" role="tab" aria-selected="' + (state.staffTab === t[0]) + '" class="tab' +
+                    (state.staffTab === t[0] ? ' on' : '') + '" data-act="stafftab" data-name="' + t[0] + '">' + t[1] + '</button>';
+            }).join('') + '</div>' + body + '</main></div>';
+    }
+
+    function qrSvg() {
+        var code = QR[state.qr % QR.length];
+        var out = '<svg viewBox="0 0 ' + code.size + ' ' + code.size + '" role="img" aria-label="Sign-in code ' + code.token +
+            '" shape-rendering="crispEdges"><rect width="' + code.size + '" height="' + code.size + '" fill="#fff"/><g fill="#14100F">';
+        code.rows.forEach(function (row, y) {
+            for (var x = 0; x < row.length; x++) if (row.charAt(x) === '1') out += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+        });
+        return out + '</g></svg>';
+    }
+
+    function page() {
+        var r = route();
+        if (r === '/cart') return cartPage();
+        if (r === '/checkout') return checkoutPage();
+        if (r === '/tracking') return trackingPage();
+        if (r === '/login') return authPage();
+        if (r === '/staff') return staffPage();
+        return shop();
+    }
+
+    function overlays() {
+        var out = '';
+        if (state.panel) out += productPanel();
+        if (state.modal === 'invoice') out += invoiceModal();
+        if (state.modal === 'return') out += returnModal();
+        return out;
+    }
+
+    function stopClock() { if (clock) { clearInterval(clock); clock = null; } }
+
+    function render() {
+        stopClock();
+        root.innerHTML = header() + page() + footer() + overlays() +
+            (state.toast ? '<div class="toast">' + esc(state.toast) + '</div>' : '');
+        if (route() === '/login' && state.authTab === 'qr' && !state.linked && state.left > 0) {
+            clock = setInterval(tick, 1000);
+        }
+    }
+
+    function tick() {
+        state.left = Math.max(0, state.left - 1);
+        if (state.left <= 0) { render(); return; }
+        var text = document.getElementById('qr-clock'), bar = document.getElementById('qr-bar');
+        if (text) text.textContent = 'Waiting for your phone · expires in ' + clockText();
+        if (bar) { bar.style.width = (state.left / LIFETIME * 100) + '%'; if (state.left <= 10) bar.className = 'low'; }
+    }
+
+    function onAction(act, el) {
+        var id = el.getAttribute('data-id'), name = el.getAttribute('data-name');
+        switch (act) {
+            case 'add':
+                state.cart[id] = (state.cart[id] || 0) + 1;
+                state.added = id; state.panel = state.panel;
+                render();
+                if (addedTimer) clearTimeout(addedTimer);
+                addedTimer = setTimeout(function () { state.added = null; render(); }, 1500);
+                return;
+            case 'cat': state.cat = name; break;
+            case 'qty':
+                var next = (state.cart[id] || 0) + parseInt(el.getAttribute('data-delta'), 10);
+                if (next <= 0) delete state.cart[id]; else state.cart[id] = Math.min(next, 20);
+                break;
+            case 'pay':
+                state.pay = id;
+                var opts = root.querySelectorAll('[data-act="pay"]');
+                for (var i = 0; i < opts.length; i++) opts[i].className = 'opt' + (opts[i].getAttribute('data-id') === id ? ' on' : '');
+                return;
+            case 'product': state.panel = id; window.scrollTo(0, 0); break;
+            case 'closepanel': state.panel = null; break;
+            case 'notif': state.notif = !state.notif; break;
+            case 'notifread': NOTIFS.forEach(function (n) { n.fresh = false; }); break;
+            case 'invoice': state.modal = 'invoice'; break;
+            case 'closemodal': state.modal = null; state.retDone = false; state.retStep = 1; break;
+            case 'invoicesave': toast('Invoice ORD-10245 saved as a PDF in this prototype'); return;
+            case 'return': state.modal = 'return'; state.retStep = 1; state.retDone = false; break;
+            case 'retreason': state.retReason = name; break;
+            case 'retphoto': state.retPhoto = !state.retPhoto; break;
+            case 'retnext': state.retStep = 2; break;
+            case 'retback': state.retStep = 1; break;
+            case 'retsubmit':
+                state.retDone = true;
+                state.log.unshift({ who: 'Eman Eid', what: 'Return requested for ORD-10245 (RMA-4471)', when: 'Just now', type: 'order' });
+                break;
+            case 'authtab': state.authTab = name; break;
+            case 'signin': state.linked = true; toast('Signed in as eman@fizz.example'); break;
+            case 'createaccount': state.activation = 'sent'; break;
+            case 'activate': state.activation = 'active'; state.linked = true; break;
+            case 'resetlink': state.reset = 'sent'; break;
+            case 'signout': state.linked = false; state.left = LIFETIME; state.activation = 'none'; state.reset = 'none'; break;
+            case 'newcode': state.qr += 1; state.left = LIFETIME; break;
+            case 'simulate': state.linked = true; break;
+            case 'stafftab': state.staffTab = name; break;
+            case 'advance':
+                state.orders.forEach(function (o) {
+                    if (o.id === id) {
+                        var i = STATUSES.indexOf(o.status);
+                        if (i > -1 && i < STATUSES.length - 1) {
+                            o.status = STATUSES[i + 1];
+                            state.log.unshift({ who: 'Eman Eid', what: 'Status ' + o.id + ' → ' + o.status, when: 'Just now', type: 'order' });
+                        }
+                    }
+                });
+                break;
+            case 'cancel':
+                state.orders.forEach(function (o) {
+                    if (o.id === id && STATUSES.indexOf(o.status) < 3) {
+                        o.status = 'Canceled';
+                        state.log.unshift({ who: 'Eman Eid', what: 'Canceled ' + o.id, when: 'Just now', type: 'order' });
+                    }
+                });
+                break;
+            case 'createpromo':
+                var code = (document.getElementById('d-code').value || '').trim().toUpperCase();
+                if (!code) { toast('Give the code a name first'); return; }
+                state.promos.push({
+                    code: code,
+                    type: document.getElementById('d-type').value,
+                    value: Math.max(1, parseInt(document.getElementById('d-value').value, 10) || 1),
+                    from: document.getElementById('d-from').value,
+                    to: document.getElementById('d-to').value,
+                    min: parseInt(document.getElementById('d-min').value, 10) || 0,
+                    used: 0
+                });
+                state.log.unshift({ who: 'Eman Eid', what: 'Created promo ' + code, when: 'Just now', type: 'promo' });
+                toast(code + ' is live');
+                break;
+            case 'restock':
+                var p = product(id);
+                if (p) {
+                    p.stock += 50;
+                    state.log.unshift({ who: 'Eman Eid', what: 'Restocked ' + p.name + ' (+50)', when: 'Just now', type: 'stock' });
+                    toast(p.name + ' restocked, ' + p.stock + ' in the warehouse');
+                }
+                break;
+            case 'logfilter': state.logFilter = name; break;
+        }
+        render();
+    }
+
+    root = null;
+    window.FIZZ_MOUNT = function (element) {
+        root = element;
+        root.className = 'app';
+        root.addEventListener('click', function (event) {
+            var el = event.target.closest('[data-act]');
+            if (!el || el.disabled) return;
+            event.preventDefault();
+            onAction(el.getAttribute('data-act'), el);
+        });
+        window.addEventListener('hashchange', render);
+        render();
+    };
+})();
+
+</script>
+<script>
+window.FIZZ_MOUNT(document.getElementById('app'));
+</script>
+</body>
+</html>
